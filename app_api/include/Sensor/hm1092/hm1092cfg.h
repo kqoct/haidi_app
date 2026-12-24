@@ -1,0 +1,210 @@
+#ifndef HM1092_CFG_H
+#define HM1092_CFG_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include <stdint.h>
+#include "hx_drv_gpio.h"
+#include "hx_drv_sensorctrl.h"
+#include "hx_drv_inp.h"
+#include "hx_drv_hw2x2.h"
+#include "hx_drv_cdm.h"
+#include "hx_drv_hw5x5.h"
+#include "hx_drv_jpeg.h"
+
+#include "sensor_dp_lib.h"
+
+#include "app_cisdp_common_def.h"
+#include "app_datapath.h"
+
+/* =====================================
+ * 			SENSOR PARAMETERS
+ * =====================================
+ */
+
+// Sensor HW Config
+#define CIS_MIRROR_SETTING		(0x00) //0x00: off/0x01:H-Mirror/0x02:V-Mirror/0x03:HV-Mirror
+#define CIS_I2C_ID				(0x24)
+
+// Sensor Control
+#define CISDP_INIT_TYPE					(APP_INIT_TYPE_VIDEO_STREAM) //APP_INIT_TYPE_VIDEO_STREAM or APP_INIT_TYPE_AOS
+#define CISDP_SENSORCTRL_MCLK_DIV		(SENSORCTRL_MCLK_DIV3)
+#define CISDP_CIS_XHSUTDOWN_PIN			(AON_GPIO2)
+
+/*
+ * HM11B1/HM2170 1-bit parser setting
+ */
+#define SCLK_72M_UTG 			(5) 	//8*24/72 if < 5, set 5
+#define SCLK_36M_UTG 			(6) 	//8*24/36
+#define SCLK_9M_UTG 			(20) 	//ceil(8*24/9.375 = 20.48) = 20
+#define SCLK_UTG				(SCLK_72M_UTG)
+/*
+* HM2170 1-bit parser setting: PACK MODE
+* REG_INP_RX_LBUF_INSERT_H_FPORCH = freq(inp_cclk) * sensor_hblank_time / 2
+*/
+#define SCLK_9M_FPORCH					(2047)
+#define SCLK_72M_FPORCH					(542)
+#define RX_LBUF_INSERT_H_FPORCH			(SCLK_72M_FPORCH)
+
+/*
+ * DP SENCTRL CFG
+ */
+#define SENCTRL_SENSOR_TYPE			SENSORDPLIB_SENSOR_HM2170_MIPI
+#define SENCTRL_STREAM_TYPE			SENSORDPLIB_STREAM_NONEAOS
+
+#if (CIS_ENABLE_HX_AUTOI2C == 0x00)
+#define SENCTRL_STREAM_TYPE_AOS			SENSORDPLIB_STREAM_NONEAOS
+#elif (CIS_ENABLE_HX_AUTOI2C == 0x01)
+#define SENCTRL_STREAM_TYPE_AOS			SENSORDPLIB_STREAM_NONEAOS_AUTOI2C
+#elif (CIS_ENABLE_HX_AUTOI2C == 0x02)
+#define SENCTRL_STREAM_TYPE_AOS			SENSORDPLIB_STREAM_NONEAOS_AUTOI2C_SOI
+#endif
+
+#define SENCTRL_STREAM_TYPE_NONAOS		SENSORDPLIB_STREAM_NONEAOS //dummy
+
+#define SENCTRL_SENSOR_WIDTH 		648
+#define SENCTRL_SENSOR_HEIGHT 		368
+
+#define SENSOR_FULL_RESOLUTION_WIDTH	(1296)
+#define SENSOR_FULL_RESOLUTION_HEIGHT	(736)
+
+#define SENSOR_MCLK					(180)
+
+#define SENDPLIB_MIPIRX_LANE_NB 			1
+#define RAW_FORMAT							10
+
+
+/* =====================================
+ * 			DATA PATH CONFIG
+ * =====================================
+ */
+
+#define CIS_ENABLE_HX_AUTOI2C	(0x00) //0x00: off/0x01: on/0x2: on and XSLEEP KEEP HIGH
+
+/*
+ * DP INP CFG
+ *
+ * SENSOR --> INP_CROP --> INP_BINNING --> INP_SUBSAMPLE
+ *
+ * CROP DISABLE: DP_INP_CROP_START_X/DP_INP_CROP_START_Y/DP_INP_CROP_WIDTH/DP_INP_CROP_HEIGHT all 0
+ */
+#define DP_INP_SUBSAMPLE			INP_SUBSAMPLE_DISABLE
+#define DP_INP_BINNING				INP_BINNING_DISABLE
+#define DP_INP_CROP_START_X			0
+#define DP_INP_CROP_START_Y			0
+#define DP_INP_CROP_WIDTH          	640
+#define DP_INP_CROP_HEIGHT         	368
+#define DP_INP_OUT_WIDTH 		    640
+#define DP_INP_OUT_HEIGHT 		    368
+
+
+/*
+ * DP HW2X2 CFG
+ *
+ * LIMITATION:
+ * 2X2 SUBSAMPLE LT,LB,RT,RBBINNING (WIDTH/2, HEIGHT/2, MIN:2X2, MAX:640X480)
+ * 1/3 SUBSAMPLE (WIDTH/3, HEIGHT/3, MIN:3X3, MAX:639X480)
+ */
+#define DP_HW2X2_PATH				HW2x2_PATH_THROUGH
+#define DP_HW2X2_PROCESS_MODE		HW2x2_MODE_UNITY
+#define DP_HW2X2_CROP_START_X		0
+#define DP_HW2X2_CROP_START_Y		0
+#define DP_HW2X2_CROP_WIDTH			DP_INP_OUT_WIDTH
+#define DP_HW2X2_CROP_HEIGHT		DP_INP_OUT_HEIGHT
+#define DP_HW2X2_ROUND_MODE			HW2x2_ROUNDMODE_FLOOR
+#define DP_HW2X2_OUT_WIDTH          (DP_INP_OUT_WIDTH)
+#define DP_HW2X2_OUT_HEIGHT         (DP_INP_OUT_HEIGHT)
+
+
+/*
+ * DP CDM CFG
+ *
+ * LIMITATION:
+ * MAX: 480X270
+ * MIN: 8X3
+ * WIDTH/8
+ */
+#define DP_CDM_ENABLE				CDM_ENABLE_ON
+#define DP_CDM_IN_START_X			0
+#define DP_CDM_IN_START_Y			0
+#define DP_CDM_IN_WIDTH 			DP_HW2X2_OUT_WIDTH
+#define DP_CDM_IN_HEIGHT			DP_HW2X2_OUT_HEIGHT
+#define DP_CDM_META_DUMP 			CDM_ENABLE_MATA_DUMP_ON
+#define DP_CDM_HT_PACKING 			CDM_ENABLE_HT_PACKING_ON
+#define DP_CDM_MIN_ALLOW_DIS 		3
+#define DP_CDM_TOLERANCE 			3
+#define DP_CDM_REACTANCE 			2
+#define DP_CDM_RELAXATION 			1
+#define DP_CDM_EROS_TH 				3
+#define DP_CDM_NUM_HT_TH 			10
+#define DP_CDM_NUM_HT_VECT_TH_X 	8
+#define DP_CDM_NUM_HT_VECT_TH_Y 	4
+#define DP_CDM_NUM_CONS_HT_BIN_TH_X 1
+#define DP_CDM_NUM_CONS_HT_BIN_TH_Y 1
+#define DP_CDM_CPU_ACTIVEFLAG 		CDM_CPU_ACTFLAG_SLEEP
+#define DP_CDM_INIT_MAP_FLAG 		CDM_INIMAP_FLAG_ON
+
+
+/*
+ * DP HW5X5 CFG
+ *
+ * LIMITATION:
+ * MIN: 8X8
+ * WIDTH/8
+ * HEIGHT/4
+ */
+#define DP_HW5X5_PATH				HW5x5_PATH_THROUGH_DEMOSAIC
+#define DP_HW5X5_DEMOS_BNDMODE		DEMOS_BNDODE_REFLECT
+#define DP_HW5X5_DEMOS_COLORMODE	DEMOS_COLORMODE_YUV400
+
+#if (CIS_MIRROR_SETTING == 0x01)
+#define DP_HW5X5_DEMOS_PATTERN		DEMOS_PATTENMODE_GBRG
+#elif (CIS_MIRROR_SETTING == 0x02)
+#define DP_HW5X5_DEMOS_PATTERN		DEMOS_PATTENMODE_GRBG
+#elif (CIS_MIRROR_SETTING == 0x03)
+#define DP_HW5X5_DEMOS_PATTERN		DEMOS_PATTENMODE_RGGB
+#else
+#define DP_HW5X5_DEMOS_PATTERN		DEMOS_PATTENMODE_BGGR
+#endif
+
+#define DP_HW5X5_DEMOSLPF_ROUNDMODE DEMOSLPF_ROUNDMODE_FLOOR
+#define DP_HW5X5_CROP_START_X 		0
+#define DP_HW5X5_CROP_START_Y 		0
+#define DP_HW5X5_CROP_WIDTH 		640
+#define DP_HW5X5_CROP_HEIGHT 		368
+#define DP_HW5X5_OUT_WIDTH 			640
+#define DP_HW5X5_OUT_HEIGHT 		368
+
+/*
+ * DP JPEG CFG
+ *
+ * LIMITATION:
+ * MAX:640X640
+ * MIN: 16X16
+ * WIDTH/16
+ * HEIGHT/16
+ */
+#define DP_JPEG_PATH				JPEG_PATH_ENCODER_EN
+#define DP_JPEG_ENC_WIDTH 			DP_HW5X5_OUT_WIDTH
+#define DP_JPEG_ENC_HEIGHT 			DP_HW5X5_OUT_HEIGHT
+#define DP_JPEG_ENCTYPE 			JPEG_ENC_TYPE_YUV400
+#define DP_JPEG_ENCQTABLE 			JPEG_ENC_QTABLE_4X
+
+#define DP_WDMA_SIZE_CFG            JPEG_ENC_YUV400_4X
+
+#define DP_JPEG_DEC_ROI_START_X     0
+#define DP_JPEG_DEC_ROI_START_Y     0
+#define DP_JPEG_DEC_WIDTH 			640
+#define DP_JPEG_DEC_HEIGHT 			368
+#define DP_JPEG_DECTYPE 			JPEG_DEC_TYPE_YUV400
+#define DP_JPEG_DECCQTABLE 			JPEG_DEC_QTABLE_4X
+
+
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* HM1092_CFG_H */
